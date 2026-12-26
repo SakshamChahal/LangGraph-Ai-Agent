@@ -1,16 +1,24 @@
 [project]
-name = "langraph-agentic-ai"
-version = "0.1.0"
-description = "Add your description here"
+name = "langgraph-agentic-ai"
+version = "0.2.0"
+description = "LangGraph agentic AI workspace with BasicChatBot, Human-in-the-Loop, and Supervisor Multi-Agent modules powered by Groq."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "ipykernel>=7.2.0",
     "langchain>=1.3.4",
-    "langchain-community>=0.4.2",
     "langchain-groq>=1.1.3",
     "langchain-tavily>=0.2.18",
     "langgraph>=1.2.4",
     "langsmith>=0.8.9",
     "python-dotenv>=1.2.2",
+]
+
+[project.optional-dependencies]
+sqlite = [
+    "langgraph-checkpoint-sqlite>=2.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
 ]

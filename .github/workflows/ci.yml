@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest ruff
+
+      - name: Lint Python modules and tests
+        run: |
+          ruff check common.py main.py 1-BasiChatBot/chatbot.py HumanAssitance/human_assistance.py MultiAgents/multi_agents.py tests --select E,F,W,B,I --ignore E501
+
+      - name: Run pytest suite (mocked LLMs, no API keys required)
+        run: pytest -v
+
+      - name: Verify notebook JSON and Python syntax
+        run: |
+          python - <<'PY'
+          import ast, json, pathlib, sys
+          errors = []
+          for nb_path in sorted(pathlib.Path(".").rglob("*.ipynb")):
+              if ".venv" in nb_path.parts:
+                  continue
+              nb = json.loads(nb_path.read_text(encoding="utf-8"))
+              for i, cell in enumerate(nb["cells"]):
+                  if cell["cell_type"] != "code":
+                      continue
+                  src = "".join(cell.get("source", []))
+                  if not src.strip():
+                      continue
+                  try:
+                      ast.parse(src)
+                  except SyntaxError:
+                      wrapped = (
+                          "async def __cell__():\n"
+                          + "\n".join("    " + line for line in src.splitlines())
+                          + "\n"
+                      )
+                      try:
+                          ast.parse(wrapped)
+                      except SyntaxError as exc:
+                          errors.append(f"{nb_path} cell {i}: {exc}")
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("All notebooks passed syntax validation.")
+          PY
